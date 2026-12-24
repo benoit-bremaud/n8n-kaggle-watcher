@@ -488,3 +488,12 @@ All v1.0 issues closed (10/10). Repo public, workflows operational, post LinkedI
   - **Copilot** posted 8 inline comments. 1 was a doublon of the Codex P2 (cross-referenced in the reply). The remaining 7 split into 1 Must (chat_id placement: stash node was running before Inject Chat ID so the stashed chat_id was always the empty per-rule placeholder) and 6 Should (silent stash read errors; empty-slug guard; shortid uniqueness check; doc curl shape inconsistency; chat_id template doublon; concurrency note misattribution). All 7 distinct points addressed in commit `6139ec1` — the Must by re-routing the workflow connections from `Match Rule → Stash → Read Config` to `Match Rule → Read Config → Inject Chat ID → Stash → Route by Action Type`, the Shoulds by code amendments, validate-rules extension, and doc precision fixes. All 8 comments replied to inline with SHA references; threads left unresolved per the repo convention (operator resolves manually in GitHub UI).
 
 - **Cumulative tally for the day** — 1 PR merged (#69, the only feature shipping today), 1 issue closed (#66, by `Closes #66` in the PR body). With this PR, **the Phase B contract is in place and #46 + #28 are unblocked from the field-availability standpoint**: the resolved `email_id`, `competition_url`, `competition_name` are all surfaced by `Parse Callback Data` whenever the click came through the stash path. The next concrete features (#46 skip — mark email read + edit Telegram message + watchlist write; #28 accept — repo bootstrap from competition_url) can each be one focused workflow change without further infrastructure work.
+
+## 2026-12-24
+
+### Decision: relaunch the watcher on the homelab n8n (issue #72)
+
+- **Context**: the stack has been stopped since 2026-05-25 (last heartbeat) and its n8n volume is gone. The owner chose to relaunch after an audit.
+- **Audit**: [state of play](docs/audits/2026-12-24-relaunch-state-of-play.md), 7 Must, 9 Should, 4 Nice. Main point: relaunched as it was, the watcher would still lose notifications (one email handled per poll, throw on a missing link).
+- **Decision**: homelab n8n behind its named tunnel (435/500), against a second n8n on the Raspberry Pi (365, fallback), a script without n8n (365) and the laptop with ngrok (185). Plain notifications first, buttons once the webhook is protected.
+- **Not done**: no running service was touched. The fix `d814199` is still unmerged.
