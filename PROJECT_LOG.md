@@ -494,6 +494,7 @@ All v1.0 issues closed (10/10). Repo public, workflows operational, post LinkedI
 ### Decision: relaunch the watcher on the homelab n8n (issue #72)
 
 - **Context**: the stack has been stopped since 2026-05-25 (last heartbeat) and its n8n volume is gone. The owner chose to relaunch after an audit.
-- **Audit**: [state of play](docs/audits/2026-12-24-relaunch-state-of-play.md), 7 Must, 9 Should, 4 Nice. Main point: relaunched as it was, the watcher would still lose notifications (one email handled per poll, throw on a missing link).
-- **Decision**: homelab n8n behind its named tunnel (435/500), against a second n8n on the Raspberry Pi (365, fallback), a script without n8n (365) and the laptop with ngrok (185). Plain notifications first, buttons once the webhook is protected.
+- **Audit**: [state of play](docs/audits/2026-12-24-relaunch-state-of-play.md), 8 Must, 8 Should, 6 Nice. Main point: relaunched as it was, the watcher would still lose notifications (one email handled per poll, throw on a missing link).
+- **Decision**: homelab n8n behind its named tunnel, its public editor closed first (435/500; 395 if left open), against a second n8n on the Raspberry Pi (365, fallback), a script without n8n (365) and the laptop with ngrok (185). Plain notifications first, buttons once the webhook is protected.
+- **Before the relaunch**: `bb-homelab` #274 (editor access) and #371 (n8n 2.50.19), and a new Telegram token, because the bot shows an unexplained message of 2026-10-24.
 - **Not done**: no running service was touched. The fix `d814199` is still unmerged.
