@@ -25,17 +25,14 @@ for wf in "$PROJECT_ROOT"/workflows/*.json; do
   fi
 done
 
-# Validate against schema (if jsonschema is available)
+# Validate against schema (jsonschema comes from `just validate`)
 if python3 -c "
 import json
-try:
-    from jsonschema import validate
-    schema = json.load(open('$PROJECT_ROOT/rules/actions.schema.json'))
-    data = json.load(open('$PROJECT_ROOT/rules/actions.json'))
-    validate(instance=data, schema=schema)
-    print('✓ actions.json passes schema validation')
-except ImportError:
-    print('⚠ jsonschema not installed, skipping schema validation (pip install jsonschema)')
+from jsonschema import validate
+schema = json.load(open('$PROJECT_ROOT/rules/actions.schema.json'))
+data = json.load(open('$PROJECT_ROOT/rules/actions.json'))
+validate(instance=data, schema=schema)
+print('✓ actions.json passes schema validation')
 "; then
   true
 else
@@ -99,7 +96,7 @@ try:
         sys.exit(1)
     print('✓ state/watchlist.json passes schema validation')
 except ImportError:
-    print('⚠ jsonschema not installed, skipping schema validation (pip install jsonschema)')
+    sys.exit('✗ jsonschema not installed: run just validate')
 "; then
     true
   else
@@ -157,7 +154,7 @@ try:
         sys.exit(1)
     print('✓ state/pending-callbacks.json passes schema validation')
 except ImportError:
-    print('⚠ jsonschema not installed, skipping schema validation (pip install jsonschema)')
+    sys.exit('✗ jsonschema not installed: run just validate')
 "; then
     true
   else

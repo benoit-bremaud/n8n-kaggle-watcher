@@ -1,0 +1,34 @@
+# Git hooks. Install: `just setup`.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: mise x -- gitleaks git --staged --redact --no-banner .
+    - name: json
+      run: mise x -- just validate
+      glob: "*.json"
+    - name: yaml
+      run: mise x -- uvx --quiet yamllint@1.38.0 -d relaxed {staged_files}
+      glob: "*.{yml,yaml}"
+    - name: shell
+      run: mise x -- shellcheck {staged_files}
+      glob: "*.sh"
+    - name: markdown
+      run: mise x -- markdownlint-cli2 --no-globs {staged_files}
+      glob: "*.md"
+    - name: typos
+      run: mise x -- typos --force-exclude {staged_files}
+
+commit-msg:
+  jobs:
+    - name: conventional commit subject
+      run: sh scripts/check-commit-msg.sh {1}
+
+pre-push:
+  piped: true
+  jobs:
+    - name: branch name
+      run: sh scripts/check-commit-msg.sh --pre-push
+      use_stdin: true
+    - name: just check
+      run: mise x -- just check

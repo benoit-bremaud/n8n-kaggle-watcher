@@ -1,6 +1,5 @@
 # n8n-kaggle-watcher
 
-[![Validate JSON](https://github.com/benoit-bremaud/n8n-kaggle-watcher/actions/workflows/validate.yml/badge.svg)](https://github.com/benoit-bremaud/n8n-kaggle-watcher/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![n8n](https://img.shields.io/badge/n8n-self--hosted-orange?logo=n8n)](https://n8n.io)
 [![Docker](https://img.shields.io/badge/Docker-compose-blue?logo=docker)](docker/docker-compose.yml)
@@ -131,20 +130,31 @@ Available in `message_template`:
 ```bash
 make help       # Show available commands
 make validate   # Validate JSON files
-make lint       # Run linters (YAML, shell, markdown)
-make check      # Run all checks (validate + lint)
+make lint       # Run linters (YAML, shell, markdown, spelling)
+make check      # Run every local check
 make up         # Start n8n
 make down       # Stop n8n
 make logs       # Follow n8n logs
 ```
 
-## CI
+## Checks
 
-GitHub Actions runs 3 jobs on every PR to `main`:
+There is no hosted CI: git hooks run the checks locally, with tools pinned in `mise.toml`.
 
-- **JSON Validation** — `rules/actions.json` validated against schema, all `workflows/*.json` syntax-checked
-- **Lint** — yamllint, shellcheck, markdownlint
-- **Secret Detection** — gitleaks scans PR diff for leaked credentials
+Set up once per clone, with [mise](https://mise.jdx.dev) installed:
+
+```bash
+mise trust && mise install && mise x -- just setup
+```
+
+| Command | When | What |
+|---|---|---|
+| `just fast` | each commit | staged files: secrets, JSON, YAML, shell, Markdown, spelling |
+| `just check` | each push | the same on every file, secrets in the whole history, tests of the checks |
+| `just gate` | before a merge (maintainer) | `just check`, local SonarQube, then a signed attestation of the commit |
+| `just merge <pr>` | merge (maintainer) | refuses a commit without its attestation |
+
+Prefix them with `mise x --` when mise is not active in your shell.
 
 ## License
 

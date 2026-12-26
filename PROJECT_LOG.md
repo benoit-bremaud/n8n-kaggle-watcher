@@ -498,3 +498,12 @@ All v1.0 issues closed (10/10). Repo public, workflows operational, post LinkedI
 - **Decision**: homelab n8n behind its named tunnel, its public editor closed first (435/500; 395 if left open), against a second n8n on the Raspberry Pi (365, fallback), a script without n8n (365) and the laptop with ngrok (185). Plain notifications first, buttons once the webhook is protected.
 - **Before the relaunch**: `bb-homelab` #274 (editor access) and #371 (n8n 2.50.19), and a new Telegram token, because the bot shows an unexplained message of 2026-10-24.
 - **Not done**: no running service was touched. The fix `d814199` is still unmerged.
+
+## 2026-12-26
+
+### Local gate instead of GitHub Actions (#73)
+
+- **PR #79** (merged, `5323d79`): relaunch audit and decision. Merged on the owner's approval without SonarQube or attestation, which this repository did not have yet.
+- **Change**: git hooks run `just check` on every push; `just gate` adds the local SonarQube and signs an attestation of the commit; `just merge` refuses a commit without it. Tools are pinned in `mise.toml`. The disabled GitHub Actions workflow is removed.
+- **Fixed on the way**: the schema check was skipped without an error when `jsonschema` was missing; it now fails.
+- **Limit**: the code inside the workflows is still not tested or analysed (#74).

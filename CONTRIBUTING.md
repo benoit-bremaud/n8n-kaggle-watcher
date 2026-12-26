@@ -3,13 +3,13 @@
 ## Branch Naming
 
 ```
-feat/<short-description>    # New feature
-fix/<short-description>     # Bug fix
-chore/<short-description>   # Maintenance, config
-docs/<short-description>    # Documentation only
+feat/<issue>-<slug>    # New feature
+fix/<issue>-<slug>     # Bug fix
+chore/<issue>-<slug>   # Maintenance, config
+docs/<issue>-<slug>    # Documentation only
 ```
 
-Always branch from `main`. Never commit directly to `main`.
+Always branch from `main`. Never commit directly to `main`. The slug has five words at most; the pre-push hook checks the name.
 
 ## Commit Convention
 
@@ -19,7 +19,7 @@ Always branch from `main`. Never commit directly to `main`.
 <type>(<scope>): <short description>
 ```
 
-**Types:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`
+**Types:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `build`, `perf`
 
 **Scopes:** `n8n`, `rules`, `docker`, `ci`, `docs`
 
@@ -30,7 +30,7 @@ feat(n8n): add Telegram notification node
 fix(rules): correct track matching logic
 chore(docker): update n8n image version
 docs(readme): add Gmail OAuth2 setup instructions
-ci(validate): add JSON schema validation workflow
+ci(validate): add a JSON schema check
 ```
 
 ## Pull Request Template
@@ -80,12 +80,6 @@ gh api repos/benoit-bremaud/n8n-kaggle-watcher/issues/PR_NUMBER/labels \
   -X POST --input - <<'EOF'
 {"labels": ["type:feature", "area:n8n"]}
 EOF
-
-# 3. Copilot reviewer (best-effort)
-gh api repos/benoit-bremaud/n8n-kaggle-watcher/pulls/PR_NUMBER/requested_reviewers \
-  -X POST --input - <<'EOF'
-{"reviewers": ["copilot-pull-request-reviewer"]}
-EOF
 ```
 
 ## Labels
@@ -99,7 +93,7 @@ EOF
 | `area:n8n` | n8n workflow changes |
 | `area:rules` | Rules engine (actions.json) |
 | `area:docker` | Docker / deployment |
-| `area:ci` | CI/CD pipeline |
+| `area:ci` | Local checks and gate |
 
 ## Security — Public Release Checklist
 
@@ -110,8 +104,7 @@ Before making the repository public, **all** of the following must be verified:
 - [ ] `docker/.env.example` has placeholder values only
 - [ ] `rules/telegram-config.json.example` contains only non-sensitive dummy values
 - [ ] All development secrets rotated (Telegram bot token, Gmail OAuth, n8n password)
-- [ ] CI includes a secret detection job (gitleaks)
-- [ ] `make check` passes (JSON validation + lint)
+- [ ] `make check` passes (JSON, lint, tests, secrets)
 
 ## Workflow Versioning Convention
 
@@ -195,4 +188,4 @@ A reference `jq` filter that produces the canonical committed shape:
 
 ### Validate
 
-Run `make check` — CI will also run gitleaks on the diff to catch any leaked secret that slipped through.
+Run `make check`. It also runs gitleaks on the whole history, to catch a secret that slipped through.
