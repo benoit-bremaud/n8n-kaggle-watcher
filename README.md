@@ -7,6 +7,8 @@
 
 Automated Kaggle competition and hackathon email watcher. Detects "Competition Launch" and "Hackathon Launch" emails from Kaggle, parses event details, and routes notifications via configurable rules.
 
+> **Status (2026-12-24)**: stopped since 2026-05-25, relaunch in preparation. See the [state of play](docs/audits/2026-12-24-relaunch-state-of-play.md).
+
 ## Architecture
 
 ```mermaid
