@@ -1,0 +1,38 @@
+# Git hooks. Install: `just setup`.
+assert_lefthook_installed: true # otherwise a hook that cannot find lefthook passes
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: mise x -- gitleaks git --staged --redact --no-banner .
+    - name: json
+      run: mise x -- just validate
+      glob: "*.json"
+    - name: yaml
+      run: mise x -- uvx --quiet yamllint@1.38.0 -d relaxed {staged_files}
+      glob: "*.{yml,yaml}"
+    - name: shell
+      run: mise x -- shellcheck {staged_files}
+      glob: "*.sh"
+    - name: markdown
+      run: mise x -- markdownlint-cli2 --no-globs {staged_files}
+      glob: "*.md"
+    - name: typos
+      run: mise x -- typos --force-exclude {staged_files}
+
+commit-msg:
+  jobs:
+    - name: conventional commit subject
+      run: sh scripts/check-commit-msg.sh {1}
+
+# `: {all_files}` keeps lefthook from skipping a job when the checked-out branch has nothing new
+# to push: it never looks at the ref being pushed.
+pre-push:
+  piped: true
+  jobs:
+    - name: branch name
+      run: ": {all_files} && sh scripts/check-commit-msg.sh --pre-push"
+      use_stdin: true
+    - name: just check
+      run: ": {all_files} && mise x -- just check"

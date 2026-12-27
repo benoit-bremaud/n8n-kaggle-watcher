@@ -20,12 +20,13 @@ logs: ## Show n8n logs (follow mode)
 	$(COMPOSE) logs -f n8n
 
 validate: ## Validate JSON files (rules + workflow)
-	@bash scripts/validate-rules.sh
+	@mise x -- just validate
 
-lint: ## Run linters (yaml, shell, markdown)
-	@bash scripts/lint.sh
+lint: ## Run linters (yaml, shell, markdown, spelling)
+	@mise x -- just lint
 
-check: validate lint ## Run all checks (validate + lint)
+check: ## Run every local check (same as the pre-push hook)
+	@mise x -- just check
 
 install-watchdog: ## Install external watchdog (user systemd timer)
 	@install -d $(dir $(WATCHDOG_BIN)) $(SYSTEMD_USER_DIR)

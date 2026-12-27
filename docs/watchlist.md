@@ -68,7 +68,7 @@ this deployment.
 const fs = require('fs');
 const PATH = '/data/state/watchlist.json';
 
-// Read existing list, default to empty array on missing file OR unparseable JSON.
+// Read existing list, default to empty array on missing file OR unparsable JSON.
 // ENOENT is treated as "first write" (empty list); any other read error throws
 // so a permission issue or filesystem failure surfaces clearly. A bad JSON
 // payload resets to [] rather than crashing the workflow — the writer will
