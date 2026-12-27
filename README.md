@@ -132,7 +132,8 @@ Available in `message_template`:
 make help       # Show available commands
 make validate   # Validate JSON files
 make lint       # Run linters (YAML, shell, markdown)
-make check      # Run all checks (validate + lint)
+make test       # Test the code of the workflow nodes
+make check      # Run all checks (validate + lint + test)
 make up         # Start n8n
 make down       # Stop n8n
 make logs       # Follow n8n logs

@@ -1,4 +1,4 @@
-.PHONY: up down logs validate lint check install-watchdog uninstall-watchdog help
+.PHONY: up down logs validate lint test check install-watchdog uninstall-watchdog help
 
 COMPOSE := docker compose -f docker/docker-compose.yml --env-file docker/.env
 
@@ -25,7 +25,10 @@ validate: ## Validate JSON files (rules + workflow)
 lint: ## Run linters (yaml, shell, markdown)
 	@bash scripts/lint.sh
 
-check: validate lint ## Run all checks (validate + lint)
+test: ## Test the code of the workflow nodes (needs Node.js 22 or later)
+	@node --test --test-reporter=spec 'tests/*.test.js'
+
+check: validate lint test ## Run all checks (validate + lint + test)
 
 install-watchdog: ## Install external watchdog (user systemd timer)
 	@install -d $(dir $(WATCHDOG_BIN)) $(SYSTEMD_USER_DIR)
