@@ -24,12 +24,12 @@ Inside the n8n container, the path is `/data/state/pending-callbacks.json`.
 See [`rules/pending-callbacks.schema.json`](../rules/pending-callbacks.schema.json) for the canonical definition. Required fields per entry:
 
 - `shortid` (string, 6–16 chars) — deterministic 8-char hash used as the `callback_data` suffix
-- `competition_id` (string) — Kaggle slug used in URLs
+- `competition_id` (string) — Kaggle slug used in URLs, or `unknown` when the email has no direct Kaggle link (the notification is still sent)
 - `competition_url` (uri) — canonical kaggle.com URL
 - `competition_name` (string) — human-readable name parsed from the Launch email subject
 - `chat_id` (integer or string) — Telegram chat where the notification was sent
 - `email_id` (string) — Gmail message id, used by #46 for mark-as-read + label
-- `ts` (ISO 8601 date-time) — when the entry was written; input to the shortid hash and the 30-day pruning rule
+- `ts` (ISO 8601 date-time) — when the entry was written; one input of the shortid hash and the 30-day pruning rule
 
 Optional: `message_id` (integer or null) — Telegram message id of the original notification. Null at write time (the message has not been sent yet); the live `callback_query.message.message_id` from the click payload is the authoritative value at read time.
 
@@ -45,7 +45,7 @@ The Telegram Callback Handler tolerates the file being absent (treated as empty 
 
 ## Writer — n8n Code node template
 
-Use this snippet in a Code node placed **after `Inject Chat ID` and before `Route by Action Type`** in the Kaggle Email Watcher workflow. The post-`Inject Chat ID` position is critical: `action_config.chat_id` is still the empty per-rule placeholder up until that node injects the configured `default_chat_id` from `rules/telegram-config.json`. Placing the stash writer earlier (e.g. directly after `Match Rule`) writes `chat_id: ''` into every entry — the stash entry is then technically valid against the schema but functionally useless to the callback handler downstream. The node generates the deterministic shortid, prunes entries older than 30 days, appends the new entry, and exposes `shortid` on the node output so the downstream `Send Telegram` inline-keyboard expressions can reference `{{ $json.shortid }}`.
+Use this snippet in a Code node placed **after `Inject Chat ID` and before `Route by Action Type`** in the Kaggle Email Watcher workflow. The post-`Inject Chat ID` position is critical: `action_config.chat_id` is still the empty per-rule placeholder up until that node injects the configured `default_chat_id` from `rules/telegram-config.json`. Placing the stash writer earlier (e.g. directly after `Match Rule`) writes `chat_id: ''` into every entry — the stash entry is then technically valid against the schema but functionally useless to the callback handler downstream. The node handles every email of the poll: it prunes entries older than 30 days, appends one entry per notification with its own shortid, and exposes `shortid` on the node output so the downstream `Send Telegram` inline-keyboard expressions can reference `{{ $json.shortid }}`.
 
 ```javascript
 const fs = require('fs');
@@ -53,23 +53,6 @@ const crypto = require('crypto');
 const PATH = '/data/state/pending-callbacks.json';
 const TTL_DAYS = 30;
 
-const item = $input.first().json;
-const ts = new Date().toISOString();
-
-// Deterministic 8-char shortid: sha256(competition_id + ts), hex slice.
-// competition_id alone is not unique enough (same slug across days collides);
-// adding ts guarantees a fresh hash per notification while staying stable
-// for that specific notification's callbacks (the same shortid resolves
-// back to the same entry no matter how many times the user clicks).
-const shortid = crypto
-  .createHash('sha256')
-  .update(item.competition_id + ts)
-  .digest('hex')
-  .slice(0, 8);
-
-// Read existing list, default to empty array on missing file or unparseable
-// JSON. ENOENT is treated as "first write" (empty list); any other read
-// error throws so a permission issue or filesystem failure surfaces clearly.
 let raw = '[]';
 try {
   raw = fs.readFileSync(PATH, 'utf8');
@@ -85,9 +68,6 @@ try {
   list = [];
 }
 
-// Prune entries older than TTL_DAYS days before append. Keeps the file
-// bounded — n8n Code nodes read the whole file on every callback, so
-// unbounded growth would slow down each click linearly over time.
 const cutoff = Date.now() - TTL_DAYS * 24 * 60 * 60 * 1000;
 list = list.filter((e) => {
   try {
@@ -97,21 +77,37 @@ list = list.filter((e) => {
   }
 });
 
-const entry = {
-  shortid,
-  competition_id:   item.slug || item.competition_id,
-  competition_url:  item.url || item.competition_url || '',
-  competition_name: item.competition_name || '',
-  chat_id:          item.action_config?.chat_id || item.chat_id || '',
-  message_id:       null,
-  email_id:         item.email_id || '',
-  ts,
-};
+const results = $input.all().map(({ json: item }, index) => {
+  // No direct Kaggle link in the email: store 'unknown' instead of throwing.
+  // This node runs before Send Telegram, so a throw here loses the notification.
+  const competitionId = item.slug || item.competition_id || 'unknown';
+  const ts = new Date().toISOString();
 
-list.push(entry);
+  // email_id and index keep the ids distinct when several entries are written
+  // in the same millisecond.
+  const shortid = crypto
+    .createHash('sha256')
+    .update([competitionId, ts, item.email_id, index].join('|'))
+    .digest('hex')
+    .slice(0, 8);
+
+  list.push({
+    shortid,
+    competition_id:   competitionId,
+    competition_url:  item.url || '',
+    competition_name: item.competition_name || '',
+    chat_id:          item.action_config?.chat_id || '',
+    message_id:       null,
+    email_id:         item.email_id || '',
+    ts,
+  });
+
+  return { json: { ...item, shortid, pending_callback_size: list.length } };
+});
+
 fs.writeFileSync(PATH, JSON.stringify(list, null, 2));
 
-return [{ json: { ...item, shortid, pending_callback_size: list.length } }];
+return results;
 ```
 
 The Code node assumes both `fs` and `crypto` are in `NODE_FUNCTION_ALLOW_BUILTIN` in `docker-compose.yml`. `fs` was enabled in PR #53 (Heartbeat marker writer); `crypto` is enabled in this PR.
@@ -216,7 +212,7 @@ rm state/pending-callbacks.json
 
 ## Future work
 
-- Atomic write with file locking (`flock`) once concurrent **writes** become possible. The writer lives in the `Kaggle Email Watcher` workflow's `Stash Pending Callback` node and runs once per inbound Kaggle email. Today the schedule trigger fires sequentially (one email at a time, single n8n process), so the read-modify-write cycle in the writer is safe by happenstance. If the project ever grows multiple write paths (a parallel email source, a concurrent producer), file locking on the writer side becomes mandatory before two appends can race. The reader in `Telegram Callback Handler` is read-only and does not need locking.
+- Atomic write with file locking (`flock`) once concurrent **writes** become possible. The writer lives in the `Kaggle Email Watcher` workflow's `Stash Pending Callback` node and runs once per poll, for all its emails. Today the polls run one after the other (single n8n process), so the read-modify-write cycle in the writer is safe by happenstance. If the project ever grows multiple write paths (a parallel email source, a concurrent producer), file locking on the writer side becomes mandatory before two appends can race. The reader in `Telegram Callback Handler` is read-only and does not need locking.
 - Round-trip the live `message_id` back into the stash entry once the original Telegram message has been sent (Send Telegram emits `message_id` in its output) so the writer's null can be replaced for richer downstream debugging.
 - Migrate from a JSON file to SQLite once the entry count or write contention warrants it.
 - Consumer-specific helpers for #46 (skip — append to watchlist + Gmail mark-as-read) and #28 (accept — repo bootstrap from `competition_url`).

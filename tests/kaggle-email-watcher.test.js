@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, test } = require('node:test');
-const { codeNodeNames, fakeFs, runCodeNode } = require('./run-code-node');
+const { codeNodeNames, evaluateExpression, fakeFs, runCodeNode } = require('./run-code-node');
 const emails = require('./samples/emails');
 
 const WORKFLOW = 'kaggle-email-watcher';
@@ -89,8 +89,11 @@ describe('Parse Email', () => {
     ['A tabular challenge', 'Data Science'],
     ['A clinical challenge', 'Healthcare'],
     ['A wildlife challenge', 'Environment'],
+    ['A healthcare challenge', 'Healthcare'],
+    ['Identify birds by their song', 'Environment'],
+    ['An imaging challenge', 'Other'],
   ]) {
-    test(`finds the track ${track}`, async () => {
+    test(`finds the track ${track} in "${text}"`, async () => {
       assert.equal((await parse({ subject: 'Competition Launch: X', text })).track, track);
     });
   }
@@ -238,6 +241,19 @@ describe('Stash Pending Callback', () => {
     assert.deepEqual(saved.map((e) => e.shortid), ['recent', 'limit', output.shortid]);
   });
 
+  test('writes one entry per notification, with distinct ids at the same instant', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW });
+    const files = {};
+    const output = await run('Stash Pending Callback', { input: [item, item], modules: { fs: fakeFs(files), crypto } });
+    const saved = JSON.parse(files[STASH]);
+    assert.deepEqual(saved.map((e) => e.shortid), output.map((o) => o.shortid));
+    assert.equal(new Set(saved.map((e) => e.shortid)).size, 2);
+  });
+
+  test('stores "unknown" when the email had no direct Kaggle link', async (t) => {
+    assert.equal((await stash(t, {}, { slug: '' })).saved[0].competition_id, 'unknown');
+  });
+
   for (const content of ['not json', '{}']) {
     test(`starts a new list when the file holds "${content}"`, async (t) => {
       assert.equal((await stash(t, { [STASH]: content })).saved.length, 1);
@@ -252,6 +268,31 @@ describe('Stash Pending Callback', () => {
     const modules = { fs: { ...fakeFs(files), readFileSync: denied }, crypto };
     await assert.rejects(run('Stash Pending Callback', { input: [item], modules }), /EACCES/);
     assert.deepEqual(files, {});
+  });
+});
+
+describe('Send Telegram', () => {
+  const text = (json) => evaluateExpression(WORKFLOW, 'Send Telegram', 'text', json);
+  const item = { event_type: 'competition', competition_name: 'Sample', action_config: {} };
+
+  test('fills every placeholder of the template', () => {
+    const message_template = '{event_type}|{competition_name}|{track}|{deadline}|{prize}|{url}';
+    const values = { track: 'Other', deadline: 'March 5, 2027', prize: '$50,000', url: 'https://www.kaggle.com/c/x' };
+    assert.equal(
+      text({ ...item, ...values, action_config: { message_template } }),
+      'competition|Sample|Other|March 5, 2027|$50,000|https://www.kaggle.com/c/x'
+    );
+  });
+
+  test('escapes the Markdown characters of the values, not those of the template', () => {
+    assert.equal(
+      text({ ...item, competition_name: 'a_b *c* [d] `e` $&', action_config: { message_template: '*Name:* {competition_name}' } }),
+      '*Name:* a\\_b \\*c\\* \\[d] \\`e\\` $&'
+    );
+  });
+
+  test('has a default message when the rule has no template', () => {
+    assert.equal(text(item), '🔔 New competition: Sample');
   });
 });
 
@@ -285,14 +326,14 @@ describe('from the emails to the notifications', () => {
     assert.equal(item.action_config.chat_id, '1000');
   });
 
-  // Known bugs, fixed by #75. `todo` reports the failure without failing the run:
-  // remove it with the fix.
-  test('two emails in one poll give two notifications', { todo: 'M1, #75' }, async () => {
+  test('two emails in one poll give two notifications', async () => {
     const items = await notify(emails.directLink, emails.outlookCommentOnly);
     assert.deepEqual(names(items), ['Sample Challenge', 'Sample Hackathon']);
+    assert.deepEqual(items.map((item) => item.matched_rule), ['All other competitions', 'All other hackathons']);
+    assert.equal(new Set(items.map((item) => item.shortid)).size, 2);
   });
 
-  test('an email without a Kaggle link still gives a notification', { todo: 'M2, #75' }, async () => {
+  test('an email without a Kaggle link still gives a notification', async () => {
     assert.deepEqual(names(await notify(emails.redirectOnly)), ['Sample Redirect']);
   });
 });

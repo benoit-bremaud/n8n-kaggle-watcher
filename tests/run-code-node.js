@@ -8,10 +8,10 @@ const path = require('node:path');
 const WORKFLOWS = path.join(__dirname, '..', 'workflows');
 const AsyncFunction = (async () => {}).constructor;
 
-function codeNodes(workflow) {
-  const { nodes } = JSON.parse(fs.readFileSync(path.join(WORKFLOWS, `${workflow}.json`), 'utf8'));
-  return nodes.filter((node) => node.type === 'n8n-nodes-base.code');
-}
+const readNodes = (workflow) =>
+  JSON.parse(fs.readFileSync(path.join(WORKFLOWS, `${workflow}.json`), 'utf8')).nodes;
+
+const codeNodes = (workflow) => readNodes(workflow).filter((node) => node.type === 'n8n-nodes-base.code');
 
 const codeNodeNames = (workflow) => codeNodes(workflow).map((node) => node.name).sort();
 
@@ -60,6 +60,14 @@ async function runCodeNode(workflow, name, options = {}) {
   return output.map((item) => item.json);
 }
 
+/** The value of a node parameter that is one single `={{ ... }}` expression, for the item `json`. */
+function evaluateExpression(workflow, name, parameter, json) {
+  const value = readNodes(workflow).find((node) => node.name === name)?.parameters[parameter];
+  const expression = /^=\{\{([\s\S]*)\}\}$/.exec(value)?.[1];
+  if (!expression) throw new Error(`"${parameter}" of "${name}" is not one single expression`);
+  return new Function('$json', `return (${expression});`)(json);
+}
+
 /** An in-memory `fs`, so that no test touches /data. `files` holds the content by path. */
 function fakeFs(files = {}) {
   return {
@@ -74,4 +82,4 @@ function fakeFs(files = {}) {
   };
 }
 
-module.exports = { codeNodeNames, fakeFs, runCodeNode };
+module.exports = { codeNodeNames, evaluateExpression, fakeFs, runCodeNode };
