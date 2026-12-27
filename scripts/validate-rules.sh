@@ -25,17 +25,14 @@ for wf in "$PROJECT_ROOT"/workflows/*.json; do
   fi
 done
 
-# Validate against schema (if jsonschema is available)
+# Validate against schema (jsonschema comes from `just validate`)
 if python3 -c "
 import json
-try:
-    from jsonschema import validate
-    schema = json.load(open('$PROJECT_ROOT/rules/actions.schema.json'))
-    data = json.load(open('$PROJECT_ROOT/rules/actions.json'))
-    validate(instance=data, schema=schema)
-    print('✓ actions.json passes schema validation')
-except ImportError:
-    print('⚠ jsonschema not installed, skipping schema validation (pip install jsonschema)')
+from jsonschema import validate
+schema = json.load(open('$PROJECT_ROOT/rules/actions.schema.json'))
+data = json.load(open('$PROJECT_ROOT/rules/actions.json'))
+validate(instance=data, schema=schema)
+print('✓ actions.json passes schema validation')
 "; then
   true
 else
@@ -65,7 +62,7 @@ try:
     # Register stdlib-based checkers so 'format: date-time' and
     # 'format: uri' are actually enforced. The default FormatChecker
     # skips these unless rfc3339-validator / rfc3987 are installed,
-    # which we do not want to require in CI. The checks below cover
+    # which the checks do not install. The checks below cover
     # the constraints declared in rules/watchlist.schema.json without
     # adding any external dependency.
     fmt = FormatChecker()
@@ -99,7 +96,7 @@ try:
         sys.exit(1)
     print('✓ state/watchlist.json passes schema validation')
 except ImportError:
-    print('⚠ jsonschema not installed, skipping schema validation (pip install jsonschema)')
+    sys.exit('✗ jsonschema not installed: run just validate')
 "; then
     true
   else
@@ -157,7 +154,7 @@ try:
         sys.exit(1)
     print('✓ state/pending-callbacks.json passes schema validation')
 except ImportError:
-    print('⚠ jsonschema not installed, skipping schema validation (pip install jsonschema)')
+    sys.exit('✗ jsonschema not installed: run just validate')
 "; then
     true
   else

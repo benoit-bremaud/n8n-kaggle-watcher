@@ -16,6 +16,7 @@ All code, comments, commits, and documentation in English.
 - `rules/actions.json` — rules engine configuration (validated by `rules/actions.schema.json`)
 - `docker/docker-compose.yml` — self-hosted n8n deployment
 - `Makefile` — project commands (`make up`, `make down`, `make validate`, `make logs`)
+- `justfile`, `lefthook.yml`, `mise.toml` — local checks, git hooks and pinned tools (no hosted CI)
 
 ## Conventions
 
@@ -27,12 +28,12 @@ All code, comments, commits, and documentation in English.
 
 ## Validation
 
-Run `make validate` before committing changes to `rules/` or `workflows/`.
+The git hooks run `just fast` on commit and `just check` on push (`just setup` installs them). Before a merge: `just gate` on the pushed head, then `just merge <pr>`.
 
 ## PR Review Comments
 
 Follow the global PR review comment procedure (see `~/.claude/CLAUDE.md`).
-Summary: fetch → evaluate priority → group duplicates → reply inline per comment → implement must-haves → re-fetch after push → verify CI. Do NOT resolve conversations — leave that to the human PR author.
+Summary: fetch → evaluate priority → group duplicates → reply inline per comment → implement must-haves → re-fetch after push → `just gate`. Do NOT resolve conversations — leave that to the human PR author.
 
 ## Do Not
 

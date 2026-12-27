@@ -20,15 +20,16 @@ logs: ## Show n8n logs (follow mode)
 	$(COMPOSE) logs -f n8n
 
 validate: ## Validate JSON files (rules + workflow)
-	@bash scripts/validate-rules.sh
+	@mise x -- just validate
 
-lint: ## Run linters (yaml, shell, markdown)
-	@bash scripts/lint.sh
+lint: ## Run linters (yaml, shell, markdown, spelling)
+	@mise x -- just lint
 
-test: ## Test the code of the workflow nodes (needs Node.js 22 or later)
-	@node --test --test-reporter=spec 'tests/*.test.js'
+test: ## Test the checks and the code of the workflow nodes
+	@mise x -- just test
 
-check: validate lint test ## Run all checks (validate + lint + test)
+check: ## Run every local check (same as the pre-push hook)
+	@mise x -- just check
 
 install-watchdog: ## Install external watchdog (user systemd timer)
 	@install -d $(dir $(WATCHDOG_BIN)) $(SYSTEMD_USER_DIR)

@@ -148,7 +148,7 @@ try {
   }
 } catch (err) {
   if (err.code !== 'ENOENT') {
-    // Swallow: file unreadable or unparseable, fall through to legacy
+    // Swallow: file unreadable or unparsable, fall through to legacy
   }
 }
 
