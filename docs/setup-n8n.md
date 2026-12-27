@@ -176,9 +176,9 @@ make up         # Start n8n
 make down       # Stop n8n
 make logs       # Follow n8n logs
 make validate   # Validate JSON files
-make lint       # Run linters (YAML, shell, markdown)
-make test       # Test the code of the workflow nodes
-make check      # Run all checks (validate + lint + test)
+make lint       # Run linters (YAML, shell, markdown, spelling)
+make test       # Test the checks and the code of the workflow nodes
+make check      # Run every local check
 ```
 
 ## Health Monitoring

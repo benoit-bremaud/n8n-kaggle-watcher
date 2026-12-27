@@ -1,0 +1,4 @@
+# Hidden files are checked too; generated lock files are not.
+[files]
+ignore-hidden = false
+extend-exclude = [".git/", ".mise/", "mise.lock"]

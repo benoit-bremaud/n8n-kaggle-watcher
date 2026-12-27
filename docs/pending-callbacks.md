@@ -67,7 +67,7 @@ const shortid = crypto
   .digest('hex')
   .slice(0, 8);
 
-// Read existing list, default to empty array on missing file or unparseable
+// Read existing list, default to empty array on missing file or unparsable
 // JSON. ENOENT is treated as "first write" (empty list); any other read
 // error throws so a permission issue or filesystem failure surfaces clearly.
 let raw = '[]';
@@ -152,7 +152,7 @@ try {
   }
 } catch (err) {
   if (err.code !== 'ENOENT') {
-    // Swallow: file unreadable or unparseable, fall through to legacy
+    // Swallow: file unreadable or unparsable, fall through to legacy
   }
 }
 
