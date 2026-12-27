@@ -62,7 +62,7 @@ try:
     # Register stdlib-based checkers so 'format: date-time' and
     # 'format: uri' are actually enforced. The default FormatChecker
     # skips these unless rfc3339-validator / rfc3987 are installed,
-    # which we do not want to require in CI. The checks below cover
+    # which the checks do not install. The checks below cover
     # the constraints declared in rules/watchlist.schema.json without
     # adding any external dependency.
     fmt = FormatChecker()

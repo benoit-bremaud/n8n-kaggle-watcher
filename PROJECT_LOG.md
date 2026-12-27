@@ -506,4 +506,6 @@ All v1.0 issues closed (10/10). Repo public, workflows operational, post LinkedI
 - **PR #79** (merged, `5323d79`): relaunch audit and decision. Merged on the owner's approval without SonarQube or attestation, which this repository did not have yet.
 - **Change**: git hooks run `just check` on every push; `just gate` adds the local SonarQube and signs an attestation of the commit; `just merge` refuses a commit without it. Tools are pinned in `mise.toml`. The disabled GitHub Actions workflow is removed.
 - **Fixed on the way**: the schema check was skipped without an error when `jsonschema` was missing; it now fails.
+- **Fixed in review**: lefthook skipped the whole pre-push hook when the checked-out branch had nothing new to push, so a secret left in the history could leave unscanned. The hook now always runs, and a test covers it.
 - **Limit**: the code inside the workflows is still not tested or analysed (#74).
+- **To do after the merge**: rebase or close draft PR #71; its branch has no `lefthook.yml`, so the hooks check nothing there.

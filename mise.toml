@@ -1,4 +1,6 @@
 # Toolchain of the local checks. Install with `just setup`; versions and checksums: mise.lock.
+min_version = "2026.10.23" # the version this lock file was tested with
+
 [tools]
 just = "1.60.0"
 lefthook = "2.3.3"

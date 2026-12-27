@@ -156,6 +156,10 @@ mise trust && mise install && mise x -- just setup
 
 Prefix them with `mise x --` when mise is not active in your shell.
 
+- `just check` reads the files of the checked-out branch, uncommitted edits included. Only `just gate` proves that the commit itself passes.
+- `just gate` also needs `sonar-scanner` on the `PATH`, `SONAR_TOKEN` in the environment, SonarQube on `localhost:9000`, and git set to sign with an SSH key listed in `.github/allowed_signers`.
+- The hooks serve every worktree of the clone, but do nothing on a branch without `lefthook.yml`: rebase older branches on `main`.
+
 ## License
 
 MIT

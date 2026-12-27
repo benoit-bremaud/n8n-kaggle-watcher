@@ -11,7 +11,7 @@ setup:
 
 # Pre-commit checks on the staged files
 fast:
-    lefthook run pre-commit
+    lefthook run --no-auto-install pre-commit
 
 # JSON syntax of the rules and workflows, and the schemas
 validate:

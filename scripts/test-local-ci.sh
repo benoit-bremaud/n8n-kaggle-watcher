@@ -27,28 +27,59 @@ trap 'mise trust --quiet --untrust "$repo/mise.toml" || true; rm -rf "$work"' EX
 
 lefthook validate > "$work/out" 2>&1 || fail "lefthook.yml is not valid"
 
-try() { # try <pass|refuse> <file> <what>: run the pre-commit checks with <file> staged, then undo
+# try <pass|refuse> <file> <what> [<text of the refusal>]: run the pre-commit checks with <file>
+# staged, then undo. The text proves that the check refused, not a broken tool.
+try() {
   git add "$2"
   rc=0; just fast > "$work/out" 2>&1 || rc=$?
   git reset -q --hard
   case "$1:$rc" in pass:0) ;; pass:*) fail "pre-commit refuses $3" ;; refuse:0) fail "pre-commit accepts $3" ;; esac
+  [ "$1" = pass ] || grep -q "$4" "$work/out" || fail "pre-commit refuses $3 for another reason"
 }
 
 printf '\nOne more line.\n' >> README.md; try pass README.md "a clean change"
+echo '# comment' >> docker/docker-compose.yml; try pass docker/docker-compose.yml "a clean YAML change"
+echo >> rules/actions.json; try pass rules/actions.json "a clean JSON change"
+echo '# comment' >> scripts/merge-pr.sh; try pass scripts/merge-pr.sh "a clean shell change"
 # split, so that this file holds no secret itself
-printf 'token = "ghp_%s"\n' "aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5" > leak.txt; try refuse leak.txt "a secret"
-echo '{' > workflows/heartbeat.json; try refuse workflows/heartbeat.json "a broken workflow"
-echo '{}' > rules/actions.json; try refuse rules/actions.json "rules that break their schema"
-printf 'a: 1\na: 2\n' > docker/docker-compose.yml; try refuse docker/docker-compose.yml "a YAML duplicate key"
+printf 'token = "ghp_%s"\n' "aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5" > leak.txt; try refuse leak.txt "a secret" "leaks found"
+echo '{' > workflows/heartbeat.json; try refuse workflows/heartbeat.json "a broken workflow" "heartbeat.json"
+echo '{}' > rules/actions.json; try refuse rules/actions.json "rules that break their schema" "is a required property"
+printf 'a: 1\na: 2\n' > docker/docker-compose.yml; try refuse docker/docker-compose.yml "a YAML duplicate key" "key-duplicates"
 # shellcheck disable=SC2016 # literal text of a bad script
-printf '#!/bin/sh\nrm $1/x\n' > scripts/bad.sh; try refuse scripts/bad.sh "a shell error"
-printf '# A\n\n\n\nB\n' > docs/bad.md; try refuse docs/bad.md "a Markdown error"
-printf 'Rec%s this.\n' ieve > docs/typo.txt; try refuse docs/typo.txt "a typo"
+printf '#!/bin/sh\nrm $1/x\n' > scripts/bad.sh; try refuse scripts/bad.sh "a shell error" "SC2086"
+printf '# A\n\n\n\nB\n' > docs/bad.md; try refuse docs/bad.md "a Markdown error" "MD012"
+printf 'Rec%s this.\n' ieve > docs/typo.txt; try refuse docs/typo.txt "a typo" "should be"
 
 echo "bad subject" > "$work/msg"
-! lefthook run commit-msg "$work/msg" > "$work/out" 2>&1 || fail "commit-msg accepts a bad subject"
+! lefthook run --no-auto-install commit-msg "$work/msg" > "$work/out" 2>&1 || fail "commit-msg accepts a bad subject"
 echo "fix(n8n): send every email" > "$work/msg"
-lefthook run commit-msg "$work/msg" > "$work/out" 2>&1 || fail "commit-msg refuses a good subject"
+lefthook run --no-auto-install commit-msg "$work/msg" > "$work/out" 2>&1 || fail "commit-msg refuses a good subject"
+
+# The pre-push hook with the real `just check`, on a branch that holds nothing its remote lacks:
+# lefthook skips such a push by default. The tests are emptied, or they would call themselves.
+printf '#!/bin/sh\nexit 0\n' > scripts/test-local-ci.sh
+git commit -q -m "test: empty the tests" scripts/test-local-ci.sh
+git init -q --bare "$work/remote.git"
+git remote add origin "$work/remote.git"
+sync() { git push -q --no-verify -u origin main 2> "$work/out" || fail "cannot push to the test remote"; }
+push() { # push <branch>: what git runs before it pushes HEAD to a new <branch>
+  echo "refs/heads/main $(git rev-parse HEAD) refs/heads/$1 $(printf '%040d' 0)" |
+    lefthook run --no-auto-install pre-push origin "$work/remote.git" > "$work/out" 2>&1
+}
+sync
+push fix/1-good-name || fail "pre-push refuses a clean branch"
+for part in 'yamllint' 'shellcheck' 'markdownlint' 'typos' 'gitleaks' 'test-local-ci' 'validate-rules'; do
+  just --dry-run check 2>&1 | grep -q "$part" || fail "just check no longer runs $part"
+done
+! push badname || fail "pre-push accepts a bad branch name"
+grep -q "branch 'badname' is not" "$work/out" || fail "pre-push refuses a bad branch name for another reason"
+printf 'token = "ghp_%s"\n' "aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5" > leak.txt
+git add leak.txt; git commit -q -m "test: add a secret"
+git rm -q leak.txt; git commit -q -m "test: remove it"
+sync
+! push fix/1-good-name || fail "pre-push accepts a secret left in the history"
+grep -q "leaks found" "$work/out" || fail "pre-push refuses a secret in the history for another reason"
 
 # The gate with stub tools: it attests the checked commit, and nothing when a step fails.
 stubs="$work/stubs"; mkdir "$stubs"
