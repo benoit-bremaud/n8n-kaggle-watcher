@@ -4,7 +4,7 @@
 
 The checks need [mise](https://mise.jdx.dev). Install the tools and the git hooks once per clone: see [Checks](README.md#checks). `make validate` and `make check` use the same tools.
 
-Pull requests from a fork: the maintainer first pushes the head commit to a branch of this repository, because `just gate` only attests a commit found there.
+Pull requests from a fork: the maintainer first reads the whole diff, above all `justfile`, `lefthook.yml`, `mise.toml` and `scripts/`, before checking it out or running anything: the checks run that code next to the maintainer's credentials. Then they push the head commit to a branch of this repository, because `just gate` only attests a commit found there.
 
 ## Branch Naming
 

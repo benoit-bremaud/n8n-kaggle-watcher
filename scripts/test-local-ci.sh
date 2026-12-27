@@ -42,8 +42,8 @@ echo '# comment' >> docker/docker-compose.yml; try pass docker/docker-compose.ym
 echo >> rules/actions.json; try pass rules/actions.json "a clean JSON change"
 echo '# comment' >> scripts/merge-pr.sh; try pass scripts/merge-pr.sh "a clean shell change"
 # split, so that this file holds no secret itself
-printf 'token = "ghp_%s"\n' "aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5" > leak.txt; try refuse leak.txt "a secret" "leaks found"
-echo '{' > workflows/heartbeat.json; try refuse workflows/heartbeat.json "a broken workflow" "heartbeat.json"
+printf 'token = "ghp_%s"\n' "aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5" > leak.txt; try refuse leak.txt "a secret" "leaks found:"
+echo '{' > workflows/heartbeat.json; try refuse workflows/heartbeat.json "a broken workflow" "heartbeat.json has invalid"
 echo '{}' > rules/actions.json; try refuse rules/actions.json "rules that break their schema" "is a required property"
 printf 'a: 1\na: 2\n' > docker/docker-compose.yml; try refuse docker/docker-compose.yml "a YAML duplicate key" "key-duplicates"
 # shellcheck disable=SC2016 # literal text of a bad script
@@ -79,7 +79,7 @@ git add leak.txt; git commit -q -m "test: add a secret"
 git rm -q leak.txt; git commit -q -m "test: remove it"
 sync
 ! push fix/1-good-name || fail "pre-push accepts a secret left in the history"
-grep -q "leaks found" "$work/out" || fail "pre-push refuses a secret in the history for another reason"
+grep -q "leaks found:" "$work/out" || fail "pre-push refuses a secret in the history for another reason"
 
 # The gate with stub tools: it attests the checked commit, and nothing when a step fails.
 stubs="$work/stubs"; mkdir "$stubs"
