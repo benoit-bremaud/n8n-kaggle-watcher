@@ -131,6 +131,7 @@ Available in `message_template`:
 make help       # Show available commands
 make validate   # Validate JSON files
 make lint       # Run linters (YAML, shell, markdown, spelling)
+make test       # Test the checks and the code of the workflow nodes
 make check      # Run every local check
 make up         # Start n8n
 make down       # Stop n8n
@@ -150,7 +151,7 @@ mise trust && mise install && mise x -- just setup
 | Command | When | What |
 |---|---|---|
 | `just fast` | each commit | staged files: secrets, JSON, YAML, shell, Markdown, spelling |
-| `just check` | each push | the same on every file, secrets in the whole history, tests of the checks |
+| `just check` | each push | the same on every file, secrets in the whole history, tests of the checks and of the workflow nodes |
 | `just gate` | before a merge (maintainer) | `just check`, local SonarQube, then a signed attestation of the commit |
 | `just merge <pr>` | merge (maintainer) | refuses a commit without its attestation |
 

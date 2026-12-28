@@ -177,6 +177,7 @@ make down       # Stop n8n
 make logs       # Follow n8n logs
 make validate   # Validate JSON files
 make lint       # Run linters (YAML, shell, markdown, spelling)
+make test       # Test the checks and the code of the workflow nodes
 make check      # Run every local check
 ```
 

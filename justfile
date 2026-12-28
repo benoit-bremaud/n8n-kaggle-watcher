@@ -24,9 +24,10 @@ lint:
     git ls-files -z -- '*.md' | xargs -0 markdownlint-cli2 --no-globs
     typos
 
-# Tests of the checks themselves
+# Tests of the checks themselves and of the code of the workflow nodes
 test:
     sh scripts/test-local-ci.sh
+    node --test --test-reporter=spec 'tests/*.test.js'
 
 # Secrets in the whole git history
 secrets:

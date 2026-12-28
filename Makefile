@@ -1,4 +1,4 @@
-.PHONY: up down logs validate lint check install-watchdog uninstall-watchdog help
+.PHONY: up down logs validate lint test check install-watchdog uninstall-watchdog help
 
 COMPOSE := docker compose -f docker/docker-compose.yml --env-file docker/.env
 
@@ -24,6 +24,9 @@ validate: ## Validate JSON files (rules + workflow)
 
 lint: ## Run linters (yaml, shell, markdown, spelling)
 	@mise x -- just lint
+
+test: ## Test the checks and the code of the workflow nodes
+	@mise x -- just test
 
 check: ## Run every local check (same as the pre-push hook)
 	@mise x -- just check
